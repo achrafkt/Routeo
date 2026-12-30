@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  AGENCY
+  CARRIER
+  DRIVER
+  ADMIN
+}
+
+enum MissionType {
+  TRANSFER
+  EXCURSION
+}
+
+enum MissionStatus {
+  DRAFT
+  PUBLISHED
+  ACCEPTED
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum Currency {
+  MAD
+  EUR
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  fullName  String
+  phone     String?
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Rempli pour le rôle AGENCY
+  agencyId String?
+  agency   Agency? @relation(fields: [agencyId], references: [id])
+
+  // Rempli pour le rôle CARRIER
+  carrierId String?
+  carrier   Carrier? @relation(fields: [carrierId], references: [id])
+
+  // Rempli pour le rôle DRIVER
+  driver Driver?
+
+  createdMissions Mission[]
+
+  @@index([agencyId])
+  @@index([carrierId])
+}
+
+model Agency {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users    User[]
+  missions Mission[]
+}
+
+model Carrier {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users    User[]
+  vehicles Vehicle[]
+  drivers  Driver[]
+  missions Mission[]
+}
+
+model Vehicle {
+  id                  String   @id @default(cuid())
+  carrierId           String
+  carrier             Carrier  @relation(fields: [carrierId], references: [id])
+  plateNumber         String   @unique
+  capacity            Int
+  // Échéances des documents obligatoires
+  insuranceExpiresAt  DateTime @db.Date
+  inspectionExpiresAt DateTime @db.Date
+  permitExpiresAt     DateTime @db.Date
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  missions Mission[]
+
+  @@index([carrierId])
+}
+
+model Driver {
+  id        String  @id @default(cuid())
+  carrierId String
+  carrier   Carrier @relation(fields: [carrierId], references: [id])
+  // Optionnel : un chauffeur peut exister avant d'avoir un compte
+  userId    String? @unique
+  user      User?   @relation(fields: [userId], references: [id])
+
+  fullName         String
+  phone            String
+  licenseNumber    String?
+  licenseExpiresAt DateTime? @db.Date
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  missions Mission[]
+
+  @@index([carrierId])
+}
+
+model Mission {
+  id     String        @id @default(cuid())
+  type   MissionType
+  status MissionStatus @default(DRAFT)
+
+  agencyId    String
+  agency      Agency @relation(fields: [agencyId], references: [id])
+  createdById String
+  createdBy   User   @relation(fields: [createdById], references: [id])
+
+  // Renseigné à l'acceptation
+  carrierId String?
+  carrier   Carrier? @relation(fields: [carrierId], references: [id], onDelete: Restrict)
+
+  // Renseignés à l'affectation
+  vehicleId String?
+  vehicle   Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  driverId  String?
+  driver    Driver?  @relation(fields: [driverId], references: [id], onDelete: Restrict)
+
+  pickupLocation  String
+  dropoffLocation String
+  scheduledAt     DateTime @db.Timestamptz(3)
+  passengerCount  Int
+  flightNumber    String?
+  price           Decimal  @db.Decimal(10, 2)
+  currency        Currency @default(MAD)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, scheduledAt])
+  @@index([agencyId])
+  @@index([createdById])
+  @@index([carrierId])
+  @@index([vehicleId])
+  @@index([driverId])
+}
