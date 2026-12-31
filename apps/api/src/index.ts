@@ -1,14 +1,6 @@
-import express from 'express';
+import { app } from './app.js';
+import { env } from './lib/env.js';
 
-const app = express();
-const port = Number(process.env.PORT ?? 4000);
-
-app.use(express.json());
-
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
-
-app.listen(port, () => {
-  console.log(`API Routeo sur http://localhost:${port}`);
+app.listen(env.PORT, () => {
+  console.log(`API Routeo sur http://localhost:${env.PORT}`);
 });

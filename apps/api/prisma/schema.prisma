@@ -29,19 +29,27 @@ enum MissionStatus {
   CANCELLED
 }
 
+enum VehicleType {
+  SEDAN
+  VAN
+  MINIBUS
+  BUS
+}
+
 enum Currency {
   MAD
   EUR
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  fullName  String
-  phone     String?
-  role      Role
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  email        String   @unique
+  fullName     String
+  phone        String?
+  role         Role
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   // Rempli pour le rôle AGENCY
   agencyId String?
@@ -55,6 +63,7 @@ model User {
   driver Driver?
 
   createdMissions Mission[]
+  missionEvents   MissionEvent[]
 
   @@index([agencyId])
   @@index([carrierId])
@@ -65,6 +74,7 @@ model Agency {
   name      String
   phone     String?
   address   String?
+  ice       String?  @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -73,12 +83,15 @@ model Agency {
 }
 
 model Carrier {
-  id        String   @id @default(cuid())
-  name      String
-  phone     String?
-  address   String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  name                 String
+  phone                String?
+  address              String?
+  ice                  String?  @unique
+  tourismLicenseNumber String?
+  isVerified           Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   users    User[]
   vehicles Vehicle[]
@@ -87,17 +100,20 @@ model Carrier {
 }
 
 model Vehicle {
-  id                  String   @id @default(cuid())
+  id                  String      @id @default(cuid())
   carrierId           String
-  carrier             Carrier  @relation(fields: [carrierId], references: [id])
-  plateNumber         String   @unique
+  carrier             Carrier     @relation(fields: [carrierId], references: [id])
+  plateNumber         String      @unique
+  brand               String?
+  model               String?
+  type                VehicleType
   capacity            Int
   // Échéances des documents obligatoires
-  insuranceExpiresAt  DateTime @db.Date
-  inspectionExpiresAt DateTime @db.Date
-  permitExpiresAt     DateTime @db.Date
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  insuranceExpiresAt  DateTime    @db.Date
+  inspectionExpiresAt DateTime    @db.Date
+  permitExpiresAt     DateTime    @db.Date
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 
   missions Mission[]
 
@@ -146,14 +162,24 @@ model Mission {
 
   pickupLocation  String
   dropoffLocation String
-  scheduledAt     DateTime @db.Timestamptz(3)
+  scheduledAt     DateTime  @db.Timestamptz(3)
   passengerCount  Int
   flightNumber    String?
-  price           Decimal  @db.Decimal(10, 2)
-  currency        Currency @default(MAD)
+  price           Decimal   @db.Decimal(10, 2)
+  currency        Currency  @default(MAD)
+  notes           String?
+  cancelReason    String?
+  // Fin prévue (excursions)
+  endAt           DateTime? @db.Timestamptz(3)
+  pickupLat       Float?
+  pickupLng       Float?
+  dropoffLat      Float?
+  dropoffLng      Float?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  events MissionEvent[]
 
   @@index([status, scheduledAt])
   @@index([agencyId])
@@ -161,4 +187,18 @@ model Mission {
   @@index([carrierId])
   @@index([vehicleId])
   @@index([driverId])
+}
+
+// Historique : une ligne par changement de statut d'une mission.
+model MissionEvent {
+  id        String        @id @default(cuid())
+  missionId String
+  mission   Mission       @relation(fields: [missionId], references: [id])
+  status    MissionStatus
+  actorId   String
+  actor     User          @relation(fields: [actorId], references: [id])
+  note      String?
+  createdAt DateTime      @default(now())
+
+  @@index([missionId])
 }

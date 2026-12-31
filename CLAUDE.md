@@ -18,6 +18,21 @@ d'annulation.
 
 Modèle de données : `apps/api/prisma/schema.prisma`.
 
+API (`apps/api/src`) : `routes/`, `middlewares/` (`requireAuth`, `requireRole`), `lib/` (client Prisma
+unique, session, erreurs, configuration), `schemas/` (zod). `app.ts` construit l'application,
+`index.ts` l'écoute.
+
+- Session : JWT dans un cookie `httpOnly`, `SameSite=Lax`. Déconnexion = suppression du cookie (pas
+  de révocation côté serveur).
+- Toute entrée est validée par zod. Toute erreur sort en `{ error: { code, message } }` : lever une
+  `ApiError`, message en français.
+- Ne jamais renvoyer `passwordHash` (utiliser un `select` explicite).
+- Le rôle `ADMIN` ne s'obtient pas par l'inscription.
+- Un transporteur est créé avec `isVerified = false`.
+
+**`MissionEvent` : chaque changement de statut d'une mission crée un événement** (statut, auteur,
+note), y compris la création en `DRAFT`, dans la même transaction que la mise à jour de la mission.
+
 - `User.role` : `AGENCY` (lié à `agencyId`), `CARRIER` (lié à `carrierId`), `DRIVER` (lié à un
   `Driver`), `ADMIN`.
 - Règles à faire respecter dans l'API (le schéma ne les garantit pas) :
@@ -44,6 +59,8 @@ Modèle de données : `apps/api/prisma/schema.prisma`.
 ## Commandes
 
 `npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm run format` ·
-`npm run db:validate` · `npm run setup:ai`
+`npm test` · `npm run db:validate` · `npm run db:deploy` · `npm run db:seed` · `npm run setup:ai`
 
-Avant de committer : `lint`, `typecheck` et `format:check` doivent passer.
+Avant de committer : `lint`, `typecheck`, `format:check` et `test` doivent passer.
+
+Les tests de l'API tournent sur une vraie base (`DATABASE_URL_TEST`), qu'ils vident.

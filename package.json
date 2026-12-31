@@ -18,11 +18,14 @@
     "build": "npm run build --workspaces --if-present",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:validate": "npm run db:validate -w @routeo/api",
     "db:generate": "npm run db:generate -w @routeo/api",
-    "db:migrate": "npm run db:migrate -w @routeo/api"
+    "db:migrate": "npm run db:migrate -w @routeo/api",
+    "db:deploy": "npm run db:deploy -w @routeo/api",
+    "db:seed": "npm run db:seed -w @routeo/api"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -39,6 +42,7 @@
     "@prisma/client@6.19.3": true,
     "@prisma/engines@6.19.3": true,
     "esbuild@0.28.2": true,
-    "prisma@6.19.3": true
+    "prisma@6.19.3": true,
+    "argon2@0.45.3": true
   }
 }
